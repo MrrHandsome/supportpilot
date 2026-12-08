@@ -19,5 +19,9 @@ def get_setting(key: str, default: str | None = None) -> str | None:
 OPENAI_API_KEY = get_setting("OPENAI_API_KEY")
 OPENAI_MODEL = get_setting("OPENAI_MODEL", "gpt-4o-mini")
 
+# ---- Paths ----
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(BASE_DIR, "supportpilot.db")
+
 # ---- Business rules ----
 RETURN_WINDOW_DAYS = 7
