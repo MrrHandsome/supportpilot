@@ -18,3 +18,6 @@ def get_setting(key: str, default: str | None = None) -> str | None:
 # ---- OpenAI ----
 OPENAI_API_KEY = get_setting("OPENAI_API_KEY")
 OPENAI_MODEL = get_setting("OPENAI_MODEL", "gpt-4o-mini")
+
+# ---- Business rules ----
+RETURN_WINDOW_DAYS = 7
