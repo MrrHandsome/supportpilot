@@ -1,0 +1,20 @@
+import os
+from dotenv import load_dotenv
+
+# Load variables from .env (used when running locally)
+load_dotenv()
+
+def get_setting(key: str, default: str | None = None) -> str | None:
+    """Return a setting from Streamlit Secrets first, then environment variables."""
+    try:
+        import streamlit as st
+        if key in st.secrets:
+            return st.secrets[key]
+    except Exception:
+        # No secrets file locally - that is fine, fall back to .env
+        pass
+    return os.getenv(key, default)
+
+# ---- OpenAI ----
+OPENAI_API_KEY = get_setting("OPENAI_API_KEY")
+OPENAI_MODEL = get_setting("OPENAI_MODEL", "gpt-4o-mini")
