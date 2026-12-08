@@ -153,8 +153,11 @@ activemq-data/
 .env
 .envrc
 .venv
+*.db
 env/
 venv/
+chroma_db/
+logs/
 ENV/
 env.bak/
 venv.bak/
