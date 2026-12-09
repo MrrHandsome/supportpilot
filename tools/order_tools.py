@@ -1,6 +1,7 @@
 """
 Order tools for SupportPilot.
 - lookup_order / list_orders: plain business logic (easy to test)
+- order_lookup / my_recent_orders: @tool wrappers used by the agent
 """
 
 import re
