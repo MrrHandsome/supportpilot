@@ -99,3 +99,28 @@ def list_order(user_id: int | None, role: str, limit: int = 10) -> dict:
     if not rows:
         return {"found": False, "error": "No orders were found on your account."}
     return {"found": True, "orders": [dict(r) for r in rows]}
+
+
+# ---------------- Agent tools ----------------
+@tool
+def order_lookup(order_id: str, config: RunnableConfig) -> str:
+    """Get the status, delivery date, courier, tracking number and return details of ONE order.
+    Use this when the user gives an order ID (format ORD1001) or asks about a specific order.
+    """
+    user_id, role = get_current_user(config)
+    result = lookup_order(order_id, user_id, role)
+    log_tool_call(
+        user_id, "order_lookup", {"order_id": order_id}, result, result["found"]
+    )
+    return to_json(result)
+
+
+@tool
+def my_recent_orders(config: RunnableConfig) -> str:
+    """List the user's recent orders with their order IDs and status.
+    Use this when the user does not remember the order ID or asks to see their orders.
+    """
+    user_id, role = get_current_user(config)
+    result = list_order(user_id, role)
+    log_tool_call(user_id, "my_recent_orders", {}, result, result["found"])
+    return to_json(result)
