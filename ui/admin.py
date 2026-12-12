@@ -1,6 +1,10 @@
 """Admin dashboard: review returns, search orders, see tool logs."""
 
 import streamlit as st
+import glob
+import os
+
+from config.settings import POLICY_DIR
 
 from db.admin_queries import (
     get_returns,
@@ -88,8 +92,8 @@ def render_admin() -> None:
         st.success(msg)
 
     _render_summary()
-    returns_tab, orders_tab, logs_tab = st.tabs(
-        ["📦 Returns", "🧾 Orders", "🔧 Tool logs"]
+    returns_tab, orders_tab, logs_tab, policies_tab = st.tabs(
+        ["📦 Returns", "🧾 Orders", "🔧 Tool logs", "📚 Policies"]
     )
     with returns_tab:
         _render_returns(user["user_id"])
@@ -97,3 +101,65 @@ def render_admin() -> None:
         _render_orders()
     with logs_tab:
         _render_logs()
+    with policies_tab:
+        _render_policies()
+
+
+def _render_policies() -> None:
+    files = sorted(glob.glob(os.path.join(POLICY_DIR, "*.md")))
+    if not files:
+        st.warning("No policy documents found.")
+        return
+
+    names = [os.path.basename(f) for f in files]
+    choice = st.selectbox("Policy document", names)
+    path = os.path.join(POLICY_DIR, choice)
+    with open(path, encoding="utf-8") as f:
+        current = f.read()
+
+    view_tab, edit_tab = st.tabs(["👁️ View", "✏️ Edit"])
+    with view_tab:
+        st.markdown(current)
+
+    with edit_tab:
+        st.caption(
+            "Changes on the live app are temporary and reset when the app restarts. "
+            "For permanent changes, edit the file in the GitHub repo."
+        )
+        new_text = st.text_area(
+            "Policy text (Markdown)", value=current, height=400, key=f"edit_{choice}"
+        )
+        if st.button("💾 Save and rebuild index", width="stretch"):
+            if len(new_text.strip()) < 20:
+                st.error("Policy text is too short.")
+            elif new_text == current:
+                st.info("No changes to save.")
+            else:
+                from rag.vector_store import get_vector_store
+
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(new_text)
+                with st.spinner("Saving and rebuilding index..."):
+                    try:
+                        get_vector_store(reset=True)
+                        st.session_state.admin_flash = (
+                            f"{choice} saved and index rebuilt."
+                        )
+                        st.rerun()
+                    except Exception:
+                        st.error(
+                            "Saved, but the index could not be rebuilt. Please check the logs."
+                        )
+
+    st.divider()
+    if st.button("🔄 Rebuild policy index", width="stretch"):
+        from rag.vector_store import get_vector_store
+
+        with st.spinner("Rebuilding index..."):
+            try:
+                store = get_vector_store(reset=True)
+                st.success(
+                    f"Index rebuilt: {store._collection.count()} chunks from {len(files)} documents."
+                )
+            except Exception:
+                st.error("Could not rebuild the index. Please check the logs.")
